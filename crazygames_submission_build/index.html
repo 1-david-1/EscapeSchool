@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no" />
+  <title>School Escape 3D</title>
+  <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Fredoka:wght@400;600;700&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+
+  <!-- Intro video removed to avoid host-side flash; handled via JS when required -->
+
+  <!-- LOADING -->
+  <div id="loadingScreen" class="screen">
+    <div class="loading-content">
+      <div class="loading-emoji">🏫</div>
+      <h2 class="loading-title">SCHOOL ESCAPE 3D</h2>
+      <div class="loading-bar-outer">
+        <div class="loading-bar-inner" id="loadingBar"></div>
+      </div>
+      <div class="loading-text" id="loadingText">Lade…</div>
+    </div>
+  </div>
+
+  <!-- START SCREEN -->
+  <div id="startScreen" class="screen active">
+    <div class="start-bg-grid"></div>
+    <div class="start-content">
+      <div class="logo-wrapper">
+        <div class="logo-emoji">🏃‍♂️</div>
+        <h1 class="logo-title">SCHOOL<br><span>ESCAPE</span></h1>
+        <div class="logo-sub">3D ADVENTURE</div>
+      </div>
+
+      <div class="rank-display" id="startRankDisplay">
+        <span id="startRankEmoji">🥉</span>
+        <span id="startRankName">Beginner</span>
+        <span class="rank-level" id="startRankLevel">Level 1</span>
+      </div>
+
+      <div class="customization-box">
+        <div class="custom-section">
+          <h3>🎨 Farbe wählen</h3>
+          <div class="color-picker" id="colorPicker">
+            <div class="color-btn selected" style="background:#ff5e7e" data-color="#ff5e7e"></div>
+            <div class="color-btn" style="background:#40a9ff" data-color="#40a9ff"></div>
+            <div class="color-btn" style="background:#3ae2ce" data-color="#3ae2ce"></div>
+            <div class="color-btn" style="background:#ffcf40" data-color="#ffcf40"></div>
+            <div class="color-btn" style="background:#aa00ff" data-color="#aa00ff"></div>
+          </div>
+        </div>
+        <div class="tip-box">
+          <span>💡</span>
+          <span>Sammle <strong>⚡ 🛡️ ⭐</strong> im Schulgebäude!</span>
+        </div>
+      </div>
+
+      <button class="btn-main" id="startBtn">▶ SPIELEN</button>
+      <button class="btn-secondary" id="multiplayerBtn" style="margin-top: 10px;">👥 MIT FREUNDEN SPIELEN</button>
+      <button class="btn-secondary" id="customizeBtn" style="margin-top: 10px;">🛍️ CHARAKTER ANPASSEN</button>
+      <div class="controls-hint">WASD / Pfeiltasten · ESC = Pause · Maus = Kamera</div>
+    </div>
+  </div>
+
+    <!-- DAILY BONUS MODAL -->
+    <div id="dailyBonusModal" class="screen overlay-screen" style="display:none; z-index:70;">
+      <div class="modal-box" style="text-align:center; max-width:400px;">
+        <div style="font-size:60px; margin-bottom:10px;">🎁</div>
+        <h2>TÄGLICHER BONUS</h2>
+        <div id="dailyBonusDay" style="color:#ffcf40; font-size:20px; margin:10px 0;">Tag 1</div>
+        <div id="dailyBonusAmount" style="font-size:36px; font-weight:900; color:#00e676; margin:12px 0;">+50 🪙</div>
+        <div id="dailyStreakRow" style="display:flex; gap:8px; justify-content:center; margin:16px 0; flex-wrap:wrap;"></div>
+        <button class="btn-main" id="dailyBonusClaimBtn">💰 EINSAMMELN</button>
+      </div>
+    </div>
+
+    <!-- CUSTOMIZATION / SHOP MODAL -->
+    <div id="customizationModal" class="screen overlay-screen" style="display:none; z-index:60;">
+      <div class="modal-box" style="max-width:760px; width: calc(100% - 40px); display:flex; gap:20px; align-items:flex-start;">
+        <div style="flex:1; min-width:260px;">
+          <h2>Charakter-Anpassung</h2>
+          <div style="margin-top:8px; color:#cbd5e1;">Münzen: <strong id="coinCount">0</strong></div>
+          <div id="avatarPreview" style="height:220px; margin-top:12px; background:linear-gradient(180deg,#0b1220,#07101a); border-radius:12px; display:flex; align-items:center; justify-content:center; color:#fff;">Vorschau</div>
+          <button class="btn-main" id="closeCustomizeBtn" style="margin-top:12px; width:100%;">Schließen</button>
+        </div>
+        <div style="flex:1.6;">
+          <h3>Verfügbare Items</h3>
+          <div id="shopItems" style="display:flex; gap:12px; flex-wrap:wrap; margin-top:12px;"></div>
+        </div>
+      </div>
+    </div>
+
+  <!-- GAME SCREEN -->
+  <div id="gameScreen" class="screen">
+    <div id="alarmOverlay"></div>
+
+    <div id="hud">
+      <div class="hud-panel">
+        <div class="hud-label">LEVEL</div>
+        <div class="hud-level" id="levelDisplay">1</div>
+      </div>
+      <div class="hud-panel">
+        <div class="hud-label">ETAGE</div>
+        <div class="hud-level" id="floorDisplay">EG</div>
+      </div>
+      <div class="hud-panel hud-center">
+        <div class="hud-label">ZEIT</div>
+        <div id="timerDisplay" class="timer-val">0</div>
+      </div>
+      <div class="hud-right-group">
+        <div class="hud-rank-badge" id="hudRank">🥉</div>
+        <div class="hud-tool-slot" id="hudToolSlot"><span id="hudToolIcon">🎒</span></div>
+        <button class="hud-btn" id="camToggleBtn" title="Kamera FP/TP">📷</button>
+        <button class="hud-btn" id="pauseBtn" title="Pause (ESC)">⏸</button>
+        <button class="hud-btn hud-btn-red" id="menuBtnInGame" title="Menü">🏠</button>
+      </div>
+    </div>
+
+    <div id="stealthIndicator" class="stealth-ind">👻 VERSTECKT</div>
+    <div id="toast" class="toast"></div>
+
+    <!-- STAMINA BAR -->
+    <div id="staminaContainer" style="position:absolute;bottom:170px;left:50%;transform:translateX(-50%);z-index:25;width:200px;opacity:0;transition:opacity 0.3s;pointer-events:none;">
+      <div style="font-family:'Orbitron',monospace;font-size:9px;color:rgba(255,255,255,0.5);text-align:center;letter-spacing:2px;margin-bottom:4px;">STAMINA</div>
+      <div style="background:rgba(0,0,0,0.5);border-radius:6px;height:8px;border:1px solid rgba(255,255,255,0.15);overflow:hidden;">
+        <div id="staminaBar" style="height:100%;width:100%;border-radius:5px;background:linear-gradient(90deg,#3ae2ce,#40a9ff);transition:width 0.1s,background 0.3s;"></div>
+      </div>
+    </div>
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- MINIMAP -->
+    <canvas id="minimap" width="130" height="130" style="position:absolute;bottom:16px;left:16px;z-index:25;border-radius:10px;border:1.5px solid rgba(255,255,255,0.18);box-shadow:0 2px 12px rgba(0,0,0,0.5);pointer-events:none;"></canvas>
+
+    <div id="mobileControls">
+      <div class="joystick-zone" id="joystickZone">
+        <div class="joystick-base" id="joystickBase" style="display: none; position: absolute;">
+          <div class="joystick-knob" id="joystickKnob"></div>
+        </div>
+      </div>
+      <div id="rightControls">
+        <div id="cameraDragZone"></div>
+        <button class="action-btn" id="interactBtn">✋<br><small>Aktion (E)</small></button>
+        <button class="action-btn" id="sprintBtn">🏃<br><small>Sprint</small></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAUSE -->
+  <div id="pauseScreen" class="screen overlay-screen">
+    <div class="modal-box">
+      <div class="modal-icon">⏸</div>
+      <h2>PAUSE</h2>
+      <button class="btn-main" id="resumeBtn">▶ WEITER</button>
+      <button class="btn-secondary" id="restartFromPauseBtn">🔄 NEUSTART</button>
+      <button class="btn-secondary" id="menuFromPauseBtn">🏠 MENÜ</button>
+    </div>
+  </div>
+
+  <!-- RANK UP -->
+  <div id="rankUpScreen" class="screen overlay-screen">
+    <div class="modal-box rank-up-box">
+      <div class="rank-up-glow"></div>
+      <div class="modal-icon" id="rankUpEmoji">🥈</div>
+      <div class="rank-up-label">RANG AUFGESTIEGEN!</div>
+      <h2 id="rankUpName">Schulschwänzer</h2>
+      <div id="rankUpReward" class="rank-reward"></div>
+      <button class="btn-main" id="rankUpContinueBtn">🚀 WEITER</button>
+    </div>
+  </div>
+
+  <div id="victoryScreen" class="screen overlay-screen">
+    <div class="modal-box rank-up-box">
+      <div class="modal-icon">🏆</div>
+      <div class="rank-up-label">GESCHAFFT!</div>
+      <h2 id="victoryTitle">Endlich entkommen</h2>
+      <p id="victoryMessage">Du hast die Schule erfolgreich entkommen!</p>
+      <div id="victoryCoins" class="rank-reward"></div>
+      <button class="btn-main" id="victoryMenuBtn">🏠 ZUM MENÜ</button>
+      <button class="btn-secondary" id="victoryRetryBtn">🔄 NOCHMAL STARTEN</button>
+    </div>
+  </div>
+
+  <!-- LEVEL PATH SCREEN -->
+  <div id="levelPathScreen" class="screen overlay-screen" style="display:none;">
+    <div class="modal-box" style="max-width:900px; width:calc(100% - 40px);">
+      <h2>📍 DEIN FORTSCHRITT</h2>
+      <div id="levelPathContainer" style="
+        overflow-x: auto;
+        padding: 20px 0;
+        margin: 20px 0;
+      "></div>
+      <button class="btn-main" id="levelPathContinueBtn">▶ LEVEL STARTEN</button>
+      <button class="btn-secondary" id="levelPathMenuBtn">🏠 MENÜ</button>
+    </div>
+  </div>
+
+  <!-- LOBBY SCREEN -->
+  <div id="lobbyScreen" class="screen overlay-screen">
+    <div class="modal-box" style="width: 400px; max-width: 90vw;">
+      <h2>MULTIPLAYER LOBBY</h2>
+      <div id="lobbyStatus" style="color: #8899aa; margin-bottom: 15px;">Wähle eine Aktion...</div>
+      
+      <div class="lobby-actions" id="lobbyActions" style="display: flex; flex-direction: column; gap: 10px;">
+        <button class="btn-main" id="createRoomBtn">🏠 Raum erstellen (Host)</button>
+        <div style="display: flex; gap: 8px; margin-top: 10px;">
+          <input type="text" id="roomCodeInput" placeholder="Raum-Code eingeben" style="flex: 1; padding: 12px; border-radius: 6px; border: 2px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.5); color: white; font-size: 16px; text-transform: uppercase;" />
+          <button class="btn-secondary" id="joinRoomBtn" style="padding: 12px;">Beitreten</button>
+        </div>
+      </div>
+
+      <div id="roomInfo" style="display: none; background: rgba(0,0,0,0.3); padding: 15px; border-radius: 8px; margin: 20px 0; width: 100%; box-sizing: border-box;">
+        <div><strong>Dein Code:</strong> <span id="hostRoomCode" style="color: #40a9ff; font-weight: bold; font-size: 1.3em; user-select: text; background: rgba(0,0,0,0.5); padding: 4px 8px; border-radius: 4px; margin-left: 8px;">---</span></div>
+        <div style="margin-top: 15px; text-align: left;"><strong>Spieler (<span id="playerCount">1</span>/6):</strong></div>
+        <ul id="playerList" style="list-style: none; padding: 0; margin-top: 10px; text-align: left; max-height: 150px; overflow-y: auto;">
+          <li style="padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.1);">👑 Du (Host)</li>
+        </ul>
+        <button class="btn-main" id="startMultiplayerBtn" style="margin-top: 20px; display: none; width: 100%;">▶ AMONG US STARTEN</button>
+      </div>
+
+      <button class="btn-secondary" id="backToMenuFromLobbyBtn" style="margin-top: 10px;">Zurück</button>
+    </div>
+  </div>
+
+  <!-- GAME OVER -->
+  <div id="gameOverScreen" class="screen overlay-screen">
+    <div class="modal-box gameover">
+      <div class="modal-icon">😭</div>
+      <h2>ERWISCHT!</h2>
+      <p>Der Lehrer hat dich erwischt!</p>
+      <div class="final-stats">
+        <div class="final-stat">
+          <span class="final-label">LEVEL</span>
+          <span class="final-val" id="finalLevel">1</span>
+        </div>
+        <div class="final-stat">
+          <span class="final-label">ZEIT</span>
+          <span class="final-val" id="finalTime">0s</span>
+        </div>
+        <div class="final-stat">
+          <span class="final-label">RANG</span>
+          <span class="final-val" id="finalRank">🥉</span>
+        </div>
+      </div>
+      <button class="btn-main" id="retryBtn">🔄 NOCHMAL</button>
+      <button class="btn-secondary" id="menuFromGameOverBtn">🏠 MENÜ</button>
+    </div>
+  </div>
+
+  <script src="objects.js"></script>
+  <script src="network.js"></script>
+  <script src="game.js?v=2"></script>
+
+</body>
+
+</html>
