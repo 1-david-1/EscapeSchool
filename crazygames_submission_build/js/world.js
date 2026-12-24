@@ -211,7 +211,8 @@ class World {
     const L = this.level, T = this.theme, s = this.solid, h = WALL_H, t = WALL_T / 2, low = 0.82, jamb = (TILE - DOOR_GAP) / 2;
     const cap = mixHex(T.trim, 0xffffff, 0.06), frame = 0x6d4630;
     // One wall panel. axis x: runs along x at height z. a/b: areas on the negative/positive side
-    const panel = (x0, z0, x1, z1, axisX, a, b) => {
+    // e0/e1: whether that end is exposed (hidden ends would shimmer through the joints)
+    const panel = (x0, z0, x1, z1, axisX, a, b, e0 = true, e1 = true) => {
       const A = this._wallPalette(a), B = this._wallPalette(b);
       const face = (p, q, n, P) => {
         [[0, low, P.low], [low, low + 0.07, shade(P.low, 0.78)], [low + 0.07, h, P.up]].forEach(([y0, y1, c]) => s.quad([p[0], y1, p[1]], [p[0], y0, p[1]], [q[0], y0, q[1]], [q[0], y1, q[1]], n, c));
@@ -220,8 +221,8 @@ class World {
       else { face([x0, z0], [x0, z1], [-1, 0, 0], A); face([x1, z1], [x1, z0], [1, 0, 0], B); }
       s.quad([x0, h, z0], [x0, h, z1], [x1, h, z1], [x1, h, z0], [0, 1, 0], cap);
       const end = mixHex(A.up, B.up, 0.5);
-      if (axisX) { s.quad([x0, h, z0], [x0, 0, z0], [x0, 0, z1], [x0, h, z1], [-1, 0, 0], end); s.quad([x1, h, z1], [x1, 0, z1], [x1, 0, z0], [x1, h, z0], [1, 0, 0], end); }
-      else { s.quad([x0, h, z1], [x0, 0, z1], [x1, 0, z1], [x1, h, z1], [0, 0, 1], end); s.quad([x1, h, z0], [x1, 0, z0], [x0, 0, z0], [x0, h, z0], [0, 0, -1], end); }
+      if (axisX) { if (e0) s.quad([x0, h, z0], [x0, 0, z0], [x0, 0, z1], [x0, h, z1], [-1, 0, 0], end); if (e1) s.quad([x1, h, z1], [x1, 0, z1], [x1, 0, z0], [x1, h, z0], [1, 0, 0], end); }
+      else { if (e1) s.quad([x0, h, z1], [x0, 0, z1], [x1, 0, z1], [x1, h, z1], [0, 0, 1], end); if (e0) s.quad([x1, h, z0], [x1, 0, z0], [x0, 0, z0], [x0, h, z0], [0, 0, -1], end); }
     };
     const pen = new Pen(s);
     const door = (x, z, axisX) => {
@@ -241,17 +242,18 @@ class World {
       const a = L.cell(x, y - 1), b = L.cell(x, y), z = y * S;
       const l = L.h[y][x - 1] || 0, r = L.h[y][x + 1] || 0;
       const x0 = x * S - (l ? 0 : t), x1 = (x + 1) * S + (r ? 0 : t);
-      if (e === EDGE.WALL) panel(x0, z - t, x1, z + t, true, a, b);
-      else { panel(x0, z - t, x * S + jamb, z + t, true, a, b); panel((x + 1) * S - jamb, z - t, x1, z + t, true, a, b); if (e === EDGE.DOOR) door((x + 0.5) * S, z, true); }
+      if (e === EDGE.WALL) panel(x0, z - t, x1, z + t, true, a, b, !l, !r);
+      else { panel(x0, z - t, x * S + jamb, z + t, true, a, b, !l, true); panel((x + 1) * S - jamb, z - t, x1, z + t, true, a, b, true, !r); if (e === EDGE.DOOR) door((x + 0.5) * S, z, true); }
     }
     for (let y = 0; y < L.H; y++) for (let x = 0; x <= L.W; x++) {
       const e = L.v[y][x]; if (!e) continue;
       const a = L.cell(x - 1, y), b = L.cell(x, y), X = x * S;
       const z0 = y * S + (this._crossH(x, y) ? t : 0), z1 = (y + 1) * S - (this._crossH(x, y + 1) ? t : 0);
       const u = L.v[y - 1]?.[x] || 0, d = L.v[y + 1]?.[x] || 0;
+      const f0 = !u && !this._crossH(x, y), f1 = !d && !this._crossH(x, y + 1);
       const Z0 = u || this._crossH(x, y) ? z0 : z0 - t, Z1 = d || this._crossH(x, y + 1) ? z1 : z1 + t;
-      if (e === EDGE.WALL) panel(X - t, Z0, X + t, Z1, false, a, b);
-      else { panel(X - t, Z0, X + t, y * S + jamb, false, a, b); panel(X - t, (y + 1) * S - jamb, X + t, Z1, false, a, b); if (e === EDGE.DOOR) door(X, (y + 0.5) * S, false); }
+      if (e === EDGE.WALL) panel(X - t, Z0, X + t, Z1, false, a, b, f0, f1);
+      else { panel(X - t, Z0, X + t, y * S + jamb, false, a, b, f0, true); panel(X - t, (y + 1) * S - jamb, X + t, Z1, false, a, b, true, f1); if (e === EDGE.DOOR) door(X, (y + 0.5) * S, false); }
     }
     // Soft contact shading where floor meets wall
     const k = 0.42, w = 0.7;

@@ -1,5 +1,5 @@
 'use strict';
-// Run with:  node --test tests/
+// Run with:  node --test tests/levels.test.js
 // Guards against the bugs that made levels 6–12 of the first submission unwinnable.
 const test = require('node:test');
 const assert = require('node:assert');

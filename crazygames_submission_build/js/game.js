@@ -84,6 +84,7 @@ class Game {
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
     this.renderer.getDrawingBufferSize(MATS.cut.uCutRes.value);
     this.dirty = false; // redraw even while paused
+    if (this.ui) this.ui._mapRect = null;
   }
 
   // ── Effects: confetti, dust, rings, bubbles ──
@@ -274,7 +275,7 @@ class Game {
     this.busy = false;
   }
   _ad(type) {
-    return Portal.ad(type, () => { this.sound.adMute = true; this.sound.apply(); }, () => { this.sound.adMute = false; this.sound.apply(); });
+    return Portal.ad(type, () => { this.sound.adMute = true; this.sound.apply(); this.pause(); }, () => { this.sound.adMute = false; this.sound.apply(); });
   }
   _hints(i) {
     const key = { 0: ['hint_move', 'hint_key', 'hint_cone'], 1: ['hint_hide', 'hint_sprint'], 2: ['hint_throw'], 3: ['hint_pass'], 4: ['hint_cam'], 7: ['hint_principal'], 8: ['hint_dark'] }[i] || [];

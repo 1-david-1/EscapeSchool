@@ -8,8 +8,11 @@
 // Switch to true for Full Launch.
 const REWARDED_ADS = false;
 
+// Breaks between levels ask for a midgame ad at most this often
+const MIDGAME_GAP_MS = 180000;
+
 const Portal = {
-  sdk: null, ready: false, playing: false, adActive: false,
+  sdk: null, ready: false, playing: false, adActive: false, lastBreak: performance.now(),
 
   async init(timeout = 4000) {
     const sdk = window.CrazyGames?.SDK;
@@ -46,20 +49,22 @@ const Portal = {
    */
   ad(type, onStart, onEnd) {
     if (!this.ready || this.adActive) return Promise.resolve(false);
+    if (type === 'midgame' && performance.now() - this.lastBreak < MIDGAME_GAP_MS) return Promise.resolve(false);
     this.adActive = true;
     return new Promise(resolve => {
       let done = false, started = false;
       const finish = ok => {
-        if (done) return;
+        if (done && !started) return;
+        if (started) { started = false; onEnd(); if (type === 'midgame') this.lastBreak = performance.now(); }
         done = true;
         this.adActive = false;
-        if (started) onEnd();
         resolve(ok);
       };
       const guard = setTimeout(() => { if (!started) finish(false); }, 8000);
       try {
         this.sdk.ad.requestAd(type, {
-          adStarted: () => { started = true; clearTimeout(guard); if (!done) onStart(); },
+          // May even arrive after the guard gave up; onStart then pauses the running game
+          adStarted: () => { started = true; this.adActive = true; clearTimeout(guard); onStart(); },
           adFinished: () => finish(true),
           adError: () => finish(false),
         });

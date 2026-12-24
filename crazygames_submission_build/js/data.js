@@ -152,10 +152,10 @@ const LEVELS = [
       '................. ',
       '................. ',
     ],
-    rooms: { A: 'lab', B: 'office', C: 'lab', D: 'art', E: 'class' }, links: ['BC'],
+    rooms: { A: 'lab', B: 'office', C: 'lab', D: 'art', E: 'class' }, links: ['AB', 'BC'],
     start: [1, 11], keys: [[2, 1], [14, 1]], react: 1,
     guards: [
-      { type: 'teacher', path: [[1, 5], [8, 5], [8, 2], [8, 5], [15, 5], [15, 4], [1, 4]], wait: 1.2 },
+      { type: 'teacher', path: [[1, 5], [11, 5], [11, 4], [1, 4]], wait: 1.0 },
       { type: 'janitor', path: [[7, 7], [9, 7], [9, 11], [15, 11], [7, 11]], wait: 0.9 },
     ],
     cams: [{ at: [8, 4], look: 90, sweep: 55 }],
@@ -292,7 +292,7 @@ const LEVELS = [
     rooms: { A: 'lab', B: 'library', C: 'class', D: 'cafe', E: 'art', F: 'office', G: 'class', H: 'gym' }, links: ['DE'],
     start: [18, 14], keys: [[3, 1], [18, 1], [9, 8], [3, 14]], react: 1.1,
     guards: [
-      { type: 'principal', path: [[2, 5], [19, 5], [19, 4], [2, 4]], wait: 0.8 },
+      { type: 'principal', path: [[2, 5], [19, 5], [19, 4], [2, 4]], wait: 1.6 },
       { type: 'janitor', path: [[2, 11], [19, 11], [19, 10], [2, 10]], wait: 0.8 },
       { type: 'monitor', at: [7, 1], look: [90, 0], wait: 2.8 },
     ],

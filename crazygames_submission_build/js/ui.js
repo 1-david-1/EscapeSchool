@@ -108,7 +108,7 @@ class UI {
     r.setPixelRatio(1); r.setSize(270, 180, false);
     WARDROBE.forEach(w => {
       const a = new Student({ shirt: 'shirt_red', bag: null, hat: null, face: null, [w.slot]: w.id });
-      if (w.slot === 'shirt') { cam.position.set(0.3, 0.85, 3); cam.lookAt(0, 0.62, 0); }
+      if (w.slot === 'shirt') { a.group.rotation.y = 0.3; cam.position.set(0, 1, 4.1); cam.lookAt(0, 0.76, 0); }
       else if (w.slot === 'bag') { a.group.rotation.y = 2.6; cam.position.set(0, 0.9, 2.8); cam.lookAt(0, 0.62, 0); }
       else { a.group.rotation.y = 0.35; cam.position.set(0, 1.55, 2.9); cam.lookAt(0, 1.25, 0); }
       scene.add(a.group); r.render(scene, cam);
@@ -182,7 +182,7 @@ class UI {
     $('hudLevel').textContent = t('level', { n: G.levelIndex + 1 });
     $('hudKeys').innerHTML = G.level.keys.map(() => icon('key')).join(''); $('hudKeys').className = 'chip keys';
     this.last = {}; this.hint(null); $('toast').className = ''; $('flash').classList.remove('on');
-    $('markers').replaceChildren(); this.marks = [];
+    $('markers').replaceChildren(); this.marks = []; this._mapRect = null;
     this._mapBase(G);
   }
   _set(k, v, fn) { if (this.last[k] !== v) { this.last[k] = v; fn(v); } }
@@ -225,7 +225,9 @@ class UI {
     const cx = w / 2, cy = h / 2, dx = q.x - cx, dy = q.y - cy, s = Math.min((cx - pad) / Math.abs(dx || 1), (cy - pad) / Math.abs(dy || 1));
     this._set('mk', !!k.exit, v => { m.className = 'marker' + (v ? ' exit' : ''); m.innerHTML = icon(v ? 'bus' : 'key'); });
     m.style.display = ''; m.style.setProperty('--a', Math.atan2(dy, dx) + 'rad');
-    m.style.transform = `translate(${cx + dx * s}px,${cy + dy * s}px)`;
+    let X = cx + dx * s; const Y = cy + dy * s, r = this._mapRect?.width ? this._mapRect : (this._mapRect = $('map').getBoundingClientRect()), o = pad * 0.65;
+    if (X < r.right + o && Y > r.top - o && Y < r.bottom + o) X = r.right + o; // never cover the minimap
+    m.style.transform = `translate(${X}px,${Y}px)`;
   }
 
   // ── Minimap ──
